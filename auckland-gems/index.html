@@ -574,6 +574,36 @@
       justify-content: center;
     }
 
+    /* Spot path entrance/exit markers */
+    .entrance-marker {
+      position: relative;
+      display: flex;
+      align-items: center;
+      transform: translate(-50%, -50%);
+      cursor: pointer;
+    }
+    .entrance-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 999px;
+      background: #ffffff;
+      border: 3px solid #ec4899;
+      box-shadow: 0 0 0 3px rgba(236, 72, 153, 0.32), 0 3px 8px rgba(0, 0, 0, 0.7);
+      flex-shrink: 0;
+    }
+    .entrance-label {
+      margin-left: 6px;
+      background: rgba(7, 11, 18, 0.92);
+      color: #fbcfe8;
+      border: 1px solid rgba(236, 72, 153, 0.6);
+      border-radius: 7px;
+      padding: 2px 7px;
+      font-size: 10.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.55);
+    }
+
     /* Lightbox */
     .lb-backdrop {
       position: fixed;
@@ -732,6 +762,8 @@
       let searchQuery = "";
       let isSatellite = false;
       let markersById = new Map();
+      let pathsById = new Map();
+      let entrancesById = new Map();
       let allBounds = null;
 
       function localTodayStr() {
@@ -884,8 +916,57 @@
         });
       }
 
+      function createEntranceIcon(spot, ent) {
+        const c = spot.color || "#ec4899";
+        return L.divIcon({
+          className: "custom-pin-wrap",
+          html: `
+            <div class="entrance-marker">
+              <div class="entrance-dot" style="border-color:${escapeHtml(c)};"></div>
+              <div class="entrance-label">🚪 ${escapeHtml(ent.short)}</div>
+            </div>
+          `,
+          iconSize: [14, 14],
+          iconAnchor: [0, 0]
+        });
+      }
+
       function syncMarkers() {
         spots.forEach(s => {
+          if (Array.isArray(s.path) && s.path.length > 1 && !pathsById.has(s.id)) {
+            const c = s.color || "#ec4899";
+            const glow = L.polyline(s.path, {
+              color: c,
+              weight: 12,
+              opacity: 0.28,
+              lineCap: "round",
+              lineJoin: "round"
+            }).addTo(map);
+            const core = L.polyline(s.path, {
+              color: c,
+              weight: 5,
+              opacity: 0.95,
+              lineCap: "round",
+              lineJoin: "round"
+            }).addTo(map);
+            glow.on("click", () => selectSpot(s.id, true));
+            core.on("click", () => selectSpot(s.id, true));
+            pathsById.set(s.id, [glow, core]);
+          }
+
+          if (Array.isArray(s.entrances) && s.entrances.length && !entrancesById.has(s.id)) {
+            const list = s.entrances.map(ent => {
+              const em = L.marker([ent.lat, ent.lng], {
+                icon: createEntranceIcon(s, ent),
+                zIndexOffset: 250,
+                keyboard: true
+              }).addTo(map);
+              em.on("click", () => selectSpot(s.id, true));
+              return em;
+            });
+            entrancesById.set(s.id, list);
+          }
+
           let m = markersById.get(s.id);
           if (!m) {
             m = L.marker([s.lat, s.lng], { icon: createPinIcon(s), keyboard: true }).addTo(map);
@@ -909,7 +990,11 @@
         }
         renderAll();
         if (shouldFly) {
-          map.flyTo([s.lat, s.lng], Math.max(map.getZoom(), 14), { duration: 0.7 });
+          if (Array.isArray(s.path) && s.path.length > 1) {
+            map.flyToBounds(L.latLngBounds(s.path).pad(0.35), { maxZoom: 16, duration: 0.7 });
+          } else {
+            map.flyTo([s.lat, s.lng], Math.max(map.getZoom(), 14), { duration: 0.7 });
+          }
         }
       }
 
@@ -960,7 +1045,10 @@
               </label>
             </div>
             <div class="pop-actions">
-              <a class="btn primary" href="${escapeHtml(s.gmapsUrl)}" target="_blank" rel="noopener">🗺️ Google Maps 導航</a>
+              ${(Array.isArray(s.entrances) && s.entrances.length)
+                ? s.entrances.map(ent => `<a class="btn primary" href="${escapeHtml(ent.gmapsUrl)}" target="_blank" rel="noopener">🧭 ${escapeHtml(ent.short)}</a>`).join("")
+                : `<a class="btn primary" href="${escapeHtml(s.gmapsUrl)}" target="_blank" rel="noopener">🗺️ Google Maps 導航</a>`
+              }
               ${s.ytUrl ? `<a class="btn" href="${escapeHtml(s.ytUrl)}" target="_blank" rel="noopener">▶ 影片 ${escapeHtml(s.ytTime)}</a>` : ""}
             </div>
           </div>
