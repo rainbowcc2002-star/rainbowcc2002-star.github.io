@@ -1,0 +1,1219 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b1120" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="奧克蘭私藏" />
+  <title>奧克蘭私藏景點 Atlas</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🗺️</text></svg>" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <style>
+    :root {
+      --bg: #0b1120;
+      --panel: rgba(10, 16, 28, 0.90);
+      --panel-solid: #0c1322;
+      --border: rgba(56, 189, 248, 0.24);
+      --border-soft: rgba(148, 163, 184, 0.20);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-dim: rgba(56, 189, 248, 0.16);
+      --green: #4ade80;
+      --green-dim: rgba(74, 222, 128, 0.16);
+      --amber: #f59e0b;
+      color-scheme: dark;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+      font-size: 14px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    /* Full-bleed Leaflet map */
+    #map {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      z-index: 1;
+      background: #1b1f27;
+    }
+
+    .leaflet-container {
+      background: #1b1f27;
+      font-family: inherit;
+    }
+
+    .leaflet-control-attribution {
+      background: rgba(8, 12, 20, 0.72) !important;
+      color: #94a3b8 !important;
+      font-size: 10px !important;
+      border-top-left-radius: 8px;
+      padding: 2px 7px !important;
+    }
+    .leaflet-control-attribution a { color: #bae6fd !important; }
+
+    /* Glass utility */
+    .glass-panel {
+      background: var(--panel);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.52);
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 6px 11px;
+      border-radius: 9px;
+      font-size: 12.2px;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text);
+      border: 1px solid var(--border-soft);
+      cursor: pointer;
+      transition: all 0.16s ease;
+      white-space: nowrap;
+      font-family: inherit;
+    }
+    .btn:hover { border-color: var(--accent); color: var(--accent); text-decoration: none; }
+    .btn.primary { background: var(--accent-dim); color: var(--accent); border-color: var(--accent); }
+    .btn.visited { background: var(--green-dim); color: var(--green); border-color: rgba(74, 222, 128, 0.52); }
+
+    /* Left Collapsible Sidebar (Style C) */
+    .c-sidebar {
+      position: fixed;
+      top: 14px;
+      left: 14px;
+      bottom: 14px;
+      z-index: 500;
+      width: 360px;
+      max-width: calc(100vw - 28px);
+      border-radius: 18px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .c-sidebar.collapsed { transform: translateX(calc(-100% - 24px)); }
+
+    .c-expand-btn {
+      position: fixed;
+      top: 14px;
+      left: 14px;
+      z-index: 490;
+      padding: 9px 15px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--accent);
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      gap: 7px;
+      font-family: inherit;
+    }
+    .c-expand-btn.visible { display: inline-flex; }
+    .c-expand-btn:hover { border-color: var(--accent); }
+
+    .c-head {
+      padding: 13px 14px 10px;
+      border-bottom: 1px solid var(--border-soft);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .c-title { font-weight: 800; font-size: 15.5px; color: var(--accent); letter-spacing: 0.2px; }
+    .c-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+
+    .c-tabs {
+      display: flex;
+      gap: 6px;
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--border-soft);
+      flex-shrink: 0;
+    }
+    .c-tab {
+      flex: 1;
+      padding: 7px 8px;
+      border-radius: 9px;
+      border: 1px solid var(--border-soft);
+      background: transparent;
+      color: var(--muted);
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.15s ease;
+    }
+    .c-tab:hover { color: var(--text); }
+    .c-tab.active { background: var(--accent-dim); color: var(--accent); border-color: var(--accent); }
+
+    .c-controls {
+      padding: 9px 12px 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .c-search {
+      width: 100%;
+      padding: 8px 11px;
+      border-radius: 10px;
+      background: rgba(0, 0, 0, 0.36);
+      border: 1px solid var(--border-soft);
+      color: var(--text);
+      font-size: 12.8px;
+      outline: none;
+      font-family: inherit;
+    }
+    .c-search:focus { border-color: var(--accent); }
+
+    .filter-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+    .f-pill {
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border-soft);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--muted);
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.15s ease;
+    }
+    .f-pill:hover { color: var(--text); border-color: rgba(56, 189, 248, 0.45); }
+    .f-pill.active {
+      background: var(--accent-dim);
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .c-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 6px 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(148, 163, 184, 0.3) transparent;
+    }
+
+    /* Spot list rows */
+    .cl-row {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      padding: 9px 10px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border-soft);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .cl-row:hover { border-color: rgba(56, 189, 248, 0.55); background: rgba(255, 255, 255, 0.07); }
+    .cl-row.active { border-color: var(--accent); background: var(--accent-dim); }
+    .cl-row img {
+      width: 58px;
+      height: 46px;
+      border-radius: 8px;
+      object-fit: cover;
+      flex-shrink: 0;
+      background: #06090f;
+    }
+    .cl-row-main { flex: 1; min-width: 0; }
+    .cl-row-top { display: flex; align-items: center; gap: 6px; }
+    .cl-row-top input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--green);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .cl-row-name {
+      font-size: 13px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .cl-row-sub { font-size: 11.2px; color: var(--muted); margin: 2px 0 4px; }
+    .cl-row-desc {
+      font-size: 11.5px;
+      color: #cbd5e1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Log progress + backup bar */
+    .log-summary {
+      padding: 10px 11px;
+      border-radius: 12px;
+      background: rgba(0, 0, 0, 0.28);
+      border: 1px solid var(--border-soft);
+      margin-bottom: 4px;
+    }
+    .log-bar-bg {
+      height: 7px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.18);
+      overflow: hidden;
+      margin: 7px 0 9px;
+    }
+    .log-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--green));
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+    .log-group-title {
+      font-size: 11.5px;
+      font-weight: 800;
+      color: var(--muted);
+      letter-spacing: 0.4px;
+      margin: 6px 2px 2px;
+      text-transform: uppercase;
+    }
+
+    .date-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11.5px;
+      color: #cbd5e1;
+      background: rgba(0, 0, 0, 0.36);
+      border: 1px solid var(--border-soft);
+      border-radius: 8px;
+      padding: 3px 7px;
+    }
+    .date-chip input[type="date"] {
+      background: transparent;
+      border: none;
+      color: var(--accent);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 700;
+      outline: none;
+      color-scheme: dark;
+    }
+
+    /* Top-Right Map Tools (Basemap switcher + Zoom controls) */
+    .map-top-right {
+      position: fixed;
+      top: 14px;
+      right: 16px;
+      z-index: 480;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+    }
+    .layer-toggle {
+      padding: 7px 13px;
+      border-radius: 999px;
+      font-size: 12.2px;
+      font-weight: 700;
+      color: var(--text);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: inherit;
+    }
+    .layer-toggle:hover { border-color: var(--accent); color: var(--accent); }
+    .layer-toggle.sat-active { border-color: var(--amber); color: #fde68a; }
+
+    .zoom-stack {
+      display: flex;
+      flex-direction: column;
+      border-radius: 14px;
+      overflow: hidden;
+    }
+    .zbtn {
+      width: 38px;
+      height: 36px;
+      background: transparent;
+      color: var(--text);
+      border: none;
+      border-bottom: 1px solid var(--border-soft);
+      font-size: 17px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: inherit;
+    }
+    .zbtn:last-child { border-bottom: none; }
+    .zbtn:hover { background: var(--accent-dim); color: var(--accent); }
+
+    /* Floating Right Photo Showcase Card */
+    .spot-card {
+      position: fixed;
+      right: 16px;
+      bottom: 16px;
+      z-index: 495;
+      width: 395px;
+      max-width: calc(100vw - 32px);
+      max-height: calc(100dvh - 180px);
+      overflow-y: auto;
+      border-radius: 18px;
+      transition: transform 0.25s ease, opacity 0.25s ease;
+      scrollbar-width: thin;
+    }
+    .spot-card.closed {
+      transform: translateY(18px);
+      opacity: 0;
+      pointer-events: none;
+    }
+    .pop-photo-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9.2;
+      overflow: hidden;
+      background: #06090f;
+      cursor: zoom-in;
+    }
+    .pop-photo-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .pop-photo-grad {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(0, 0, 0, 0.14) 35%, rgba(0, 0, 0, 0.84) 100%);
+      pointer-events: none;
+    }
+    .pop-photo-top {
+      position: absolute;
+      top: 9px;
+      left: 10px;
+      right: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+    .pop-chip {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(7, 11, 18, 0.80);
+      color: #f8fafc;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+    }
+    .pop-close {
+      width: 28px;
+      height: 28px;
+      border-radius: 999px;
+      background: rgba(7, 11, 18, 0.82);
+      color: #f8fafc;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      font-size: 15px;
+      cursor: pointer;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .pop-close:hover { border-color: var(--accent); color: var(--accent); }
+    .pop-photo-cap {
+      position: absolute;
+      left: 10px;
+      right: 10px;
+      bottom: 7px;
+      font-size: 11px;
+      color: #cbd5e1;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+    }
+    .pop-photo-cap span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .pop-photo-cap span:last-child { white-space: nowrap; flex-shrink: 0; }
+
+    .pop-body { padding: 13px 15px 15px; }
+    .pop-title { font-size: 17px; font-weight: 800; margin: 0 0 2px; line-height: 1.3; }
+    .pop-en { font-size: 12px; color: var(--accent); font-weight: 600; margin-bottom: 6px; }
+    .pop-meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+    .meta-tag {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.06);
+      color: #cbd5e1;
+      border: 1px solid var(--border-soft);
+    }
+    .pop-desc { font-size: 12.8px; color: #dbe4f0; margin-bottom: 8px; line-height: 1.5; }
+    .pop-bullets { margin: 0 0 8px; padding-left: 17px; font-size: 12.2px; color: var(--muted); line-height: 1.48; }
+    .pop-bullets li { margin-bottom: 3px; }
+    .pop-tip {
+      font-size: 11.8px;
+      color: #fde68a;
+      background: rgba(245, 158, 11, 0.10);
+      border: 1px solid rgba(245, 158, 11, 0.28);
+      border-radius: 9px;
+      padding: 6px 9px;
+      margin-bottom: 9px;
+      line-height: 1.45;
+    }
+    .pop-visit-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 7px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: rgba(0, 0, 0, 0.30);
+      border: 1px solid var(--border-soft);
+      margin-bottom: 9px;
+    }
+    .pop-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+
+    /* Custom Leaflet Pin */
+    .custom-pin-wrap { background: transparent; border: none; }
+    .pin-marker {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      transform: translate(-50%, -50%);
+      cursor: pointer;
+    }
+    .pin-dot {
+      width: 30px;
+      height: 30px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11.5px;
+      font-weight: 800;
+      color: #06090f;
+      border: 2.5px solid #f8fafc;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.65);
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
+    }
+    .pin-marker.active .pin-dot {
+      transform: scale(1.22);
+      border-color: #ffffff;
+      box-shadow: 0 0 0 5px rgba(56, 189, 248, 0.38), 0 6px 18px rgba(0, 0, 0, 0.75);
+    }
+    .pin-marker.visited .pin-dot {
+      background: var(--green) !important;
+      border-color: #ecfdf5;
+    }
+    .pin-label {
+      position: absolute;
+      left: 20px;
+      top: -12px;
+      background: rgba(7, 11, 18, 0.86);
+      color: #f8fafc;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      border-radius: 7px;
+      padding: 2px 7px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+      pointer-events: none;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+    }
+    .pin-marker.active .pin-label {
+      border-color: var(--accent);
+      color: #e0f2fe;
+    }
+    .pin-check-badge {
+      position: absolute;
+      top: -5px;
+      right: -5px;
+      width: 15px;
+      height: 15px;
+      border-radius: 999px;
+      background: #052e16;
+      color: var(--green);
+      border: 1.5px solid var(--green);
+      font-size: 9px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Lightbox */
+    .lb-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 900;
+      background: rgba(4, 6, 12, 0.90);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+    .lb-backdrop.open { display: flex; }
+    .lb-box {
+      max-width: 900px;
+      width: 100%;
+      background: var(--panel-solid);
+      border: 1px solid var(--accent);
+      border-radius: 16px;
+      overflow: hidden;
+    }
+    .lb-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 11px 16px;
+      border-bottom: 1px solid var(--border-soft);
+    }
+    .lb-box img {
+      width: 100%;
+      max-height: 74vh;
+      object-fit: contain;
+      display: block;
+      background: #05080e;
+    }
+    .lb-cap { padding: 9px 16px; font-size: 12px; color: var(--muted); }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%) translateY(24px);
+      z-index: 950;
+      background: rgba(10, 16, 28, 0.96);
+      color: var(--text);
+      border: 1px solid var(--accent);
+      border-radius: 999px;
+      padding: 8px 16px;
+      font-size: 12.5px;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.22s ease;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* Mobile responsive adjustments */
+    @media (max-width: 768px) {
+      .c-sidebar {
+        top: 10px;
+        left: 10px;
+        bottom: 10px;
+        width: calc(100vw - 20px);
+        max-width: 360px;
+      }
+      .c-expand-btn { top: 10px; left: 10px; padding: 8px 12px; font-size: 12px; }
+      .map-top-right { top: 10px; right: 10px; }
+      .spot-card {
+        left: 10px;
+        right: 10px;
+        bottom: 10px;
+        width: auto;
+        max-width: none;
+        max-height: 58dvh;
+      }
+      .pin-label { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div id="map" role="application" aria-label="奧克蘭私藏景點互動地圖"></div>
+
+  <button class="glass-panel c-expand-btn" id="cExpandBtn" type="button">
+    ☰ 展開清單 (<span id="cMiniCnt">0/8</span>)
+  </button>
+
+  <aside class="glass-panel c-sidebar" id="cSidebar">
+    <div class="c-head">
+      <div>
+        <div class="c-title">🗺️ 奧克蘭私藏 Atlas</div>
+        <div class="c-sub" id="cProgressSub">已收集 0 / 8 處 · 支援日後持續擴充</div>
+      </div>
+      <button class="btn" id="cCollapseBtn" type="button" title="收合側欄看 100% 純地圖">◀ 收起</button>
+    </div>
+
+    <div class="c-tabs">
+      <button class="c-tab active" data-ctab="browse" type="button">📸 圖鑑導覽</button>
+      <button class="c-tab" data-ctab="log" type="button">📅 踩點日誌</button>
+    </div>
+
+    <div class="c-controls">
+      <input class="c-search" id="cSearchInput" type="search" placeholder="搜尋地名、區域或關鍵字（如 Arataki / 市集）" />
+      <div class="filter-pills" id="regionFilters">
+        <button class="f-pill active" data-region="全部" type="button">全部</button>
+        <button class="f-pill" data-region="北岸" type="button">北岸</button>
+        <button class="f-pill" data-region="市東" type="button">市東</button>
+        <button class="f-pill" data-region="西區" type="button">西區</button>
+        <button class="f-pill" data-region="南區" type="button">南區</button>
+      </div>
+    </div>
+
+    <div class="c-scroll" id="cScrollBody">
+      <div style="padding:18px;color:var(--muted);font-size:13px;">正在載入奧克蘭私藏景點資料...</div>
+    </div>
+  </aside>
+
+  <div class="map-top-right">
+    <button class="glass-panel layer-toggle" id="layerToggleBtn" type="button" title="切換深色地圖 / 衛星空照">
+      🛰️ 衛星空照
+    </button>
+    <div class="glass-panel zoom-stack">
+      <button class="zbtn" id="zoomInBtn" type="button" title="放大">+</button>
+      <button class="zbtn" id="zoomOutBtn" type="button" title="縮小">−</button>
+      <button class="zbtn" id="zoomResetBtn" type="button" title="重設全覽">⌖</button>
+    </div>
+  </div>
+
+  <aside class="glass-panel spot-card closed" id="cFloatingCard" aria-live="polite"></aside>
+
+  <div class="lb-backdrop" id="lbBackdrop">
+    <div class="lb-box">
+      <div class="lb-head">
+        <div style="font-weight:800;color:var(--accent);" id="lbTitle"></div>
+        <button class="btn" id="lbClose" type="button">關閉 ✕</button>
+      </div>
+      <img id="lbImg" src="" alt="景點實景放大" />
+      <div class="lb-cap" id="lbCap"></div>
+    </div>
+  </div>
+
+  <input type="file" id="importJsonInput" accept="application/json,.json" hidden />
+  <div class="toast" id="toast"></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script>
+    (function () {
+      const STORAGE_KEY = "auckland_gems_visits_v1";
+      const REGIONS_ORDER = ["北岸", "市東", "西區", "南區"];
+
+      let spots = [];
+      let activeSpotId = null;
+      let cardOpen = false;
+      let cTab = "browse";
+      let regionFilter = "全部";
+      let searchQuery = "";
+      let isSatellite = false;
+      let markersById = new Map();
+      let allBounds = null;
+
+      function localTodayStr() {
+        const d = new Date();
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, "0");
+        const day = String(d.getDate()).padStart(2, "0");
+        return `${y}-${m}-${day}`;
+      }
+
+      function escapeHtml(str) {
+        return String(str || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function showToast(msg) {
+        const t = document.getElementById("toast");
+        t.textContent = msg;
+        t.classList.add("show");
+        clearTimeout(showToast._tid);
+        showToast._tid = setTimeout(() => t.classList.remove("show"), 2600);
+      }
+
+      // Visit persistence
+      function loadVisits() {
+        try {
+          const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+          return parsed && typeof parsed === "object" ? parsed : {};
+        } catch (e) {
+          return {};
+        }
+      }
+
+      function saveVisits(v) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(v));
+        } catch (e) {}
+      }
+
+      let visits = loadVisits();
+
+      function isVisited(id) {
+        return Boolean(visits[id] && visits[id].visited);
+      }
+
+      function getVisitDate(id) {
+        return (visits[id] && visits[id].date) || "";
+      }
+
+      function toggleVisit(id, explicitDate) {
+        const cur = visits[id] || { visited: false, date: "" };
+        if (explicitDate !== undefined) {
+          visits[id] = { visited: true, date: explicitDate };
+        } else {
+          const next = !cur.visited;
+          visits[id] = {
+            visited: next,
+            date: next ? (cur.date || localTodayStr()) : cur.date
+          };
+        }
+        saveVisits(visits);
+        renderAll();
+      }
+
+      function visitedCount() {
+        return spots.filter(s => isVisited(s.id)).length;
+      }
+
+      // Initialize Leaflet Map with Esri tiles (no API key watermark)
+      const map = L.map("map", {
+        center: [-36.86, 174.74],
+        zoom: 11,
+        minZoom: 10,
+        maxZoom: 18,
+        zoomControl: false
+      });
+
+      const darkBase = L.tileLayer(
+        "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}",
+        {
+          attribution: "Tiles &copy; Esri &mdash; Esri, HERE, Garmin, OpenStreetMap",
+          maxZoom: 16
+        }
+      );
+      const darkRef = L.tileLayer(
+        "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}",
+        { maxZoom: 16 }
+      );
+      const darkGroup = L.layerGroup([darkBase, darkRef]).addTo(map);
+
+      const satBase = L.tileLayer(
+        "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+        {
+          attribution: "Imagery &copy; Esri, Maxar, Earthstar Geographics",
+          maxZoom: 18
+        }
+      );
+      const satRef = L.tileLayer(
+        "https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}",
+        { maxZoom: 18 }
+      );
+      const satGroup = L.layerGroup([satBase, satRef]);
+
+      document.getElementById("layerToggleBtn").addEventListener("click", function () {
+        isSatellite = !isSatellite;
+        if (isSatellite) {
+          map.removeLayer(darkGroup);
+          satGroup.addTo(map);
+          this.textContent = "🗺️ 深色地圖";
+          this.classList.add("sat-active");
+        } else {
+          map.removeLayer(satGroup);
+          darkGroup.addTo(map);
+          this.textContent = "🛰️ 衛星空照";
+          this.classList.remove("sat-active");
+        }
+      });
+
+      document.getElementById("zoomInBtn").addEventListener("click", () => map.zoomIn());
+      document.getElementById("zoomOutBtn").addEventListener("click", () => map.zoomOut());
+      document.getElementById("zoomResetBtn").addEventListener("click", () => {
+        if (allBounds) {
+          const padLeft = (!document.getElementById("cSidebar").classList.contains("collapsed") && window.innerWidth > 768) ? 390 : 36;
+          map.flyToBounds(allBounds, { paddingTopLeft: [padLeft, 48], paddingBottomRight: [48, 48], duration: 0.65 });
+        }
+      });
+
+      function createPinIcon(spot) {
+        const vis = isVisited(spot.id);
+        const active = spot.id === activeSpotId && cardOpen;
+        const badgeText = spot.code.replace("#", "");
+        const bg = vis ? "var(--green)" : (spot.color || "#38bdf8");
+        const html = `
+          <div class="pin-marker ${vis ? "visited" : ""} ${active ? "active" : ""}">
+            <div class="pin-dot" style="background:${bg};">
+              ${escapeHtml(badgeText)}
+              ${vis ? '<span class="pin-check-badge">✓</span>' : ""}
+            </div>
+            <div class="pin-label">${escapeHtml(spot.code)} ${escapeHtml(spot.name)}</div>
+          </div>
+        `;
+        return L.divIcon({
+          className: "custom-pin-wrap",
+          html,
+          iconSize: [30, 30],
+          iconAnchor: [0, 0]
+        });
+      }
+
+      function syncMarkers() {
+        spots.forEach(s => {
+          let m = markersById.get(s.id);
+          if (!m) {
+            m = L.marker([s.lat, s.lng], { icon: createPinIcon(s), keyboard: true }).addTo(map);
+            m.on("click", () => selectSpot(s.id, true));
+            markersById.set(s.id, m);
+          } else {
+            m.setIcon(createPinIcon(s));
+          }
+          m.setZIndexOffset(s.id === activeSpotId ? 900 : 100);
+        });
+      }
+
+      function selectSpot(id, shouldFly) {
+        const s = spots.find(x => x.id === id);
+        if (!s) return;
+        activeSpotId = s.id;
+        cardOpen = true;
+        if (window.innerWidth <= 768) {
+          document.getElementById("cSidebar").classList.add("collapsed");
+          document.getElementById("cExpandBtn").classList.add("visible");
+        }
+        renderAll();
+        if (shouldFly) {
+          map.flyTo([s.lat, s.lng], Math.max(map.getZoom(), 14), { duration: 0.7 });
+        }
+      }
+
+      function filteredSpots() {
+        const q = searchQuery.trim().toLowerCase();
+        return spots.filter(s => {
+          if (regionFilter !== "全部" && s.region !== regionFilter) return false;
+          if (!q) return true;
+          const haystack = [s.code, s.name, s.en, s.region, s.areaTag, s.summary, s.tip, ...(s.highlights || [])].join(" ").toLowerCase();
+          return haystack.includes(q);
+        });
+      }
+
+      function buildCardHtml(s) {
+        const vis = isVisited(s.id);
+        const dt = getVisitDate(s.id);
+        const bullets = (s.highlights || []).map(b => `<li>${escapeHtml(b)}</li>`).join("");
+        return `
+          <div class="pop-photo-wrap" id="popPhotoZoom" title="點擊放大圖片">
+            <img src="${escapeHtml(s.photo)}" alt="${escapeHtml(s.name)}" loading="lazy" />
+            <div class="pop-photo-grad"></div>
+            <div class="pop-photo-top">
+              <span class="pop-chip">${escapeHtml(s.code)} · ${escapeHtml(s.areaTag || s.regionEn)}</span>
+              <button class="pop-close" id="popCloseBtn" type="button" title="關閉照片卡">✕</button>
+            </div>
+            <div class="pop-photo-cap">
+              <span>${escapeHtml(s.photoCaption || "")}</span>
+              <span>🔍 點擊放大</span>
+            </div>
+          </div>
+          <div class="pop-body">
+            <h2 class="pop-title">${escapeHtml(s.name)}</h2>
+            <div class="pop-en">${escapeHtml(s.en)}</div>
+            <div class="pop-meta-row">
+              <span class="meta-tag">🕒 ${escapeHtml(s.bestTime)}</span>
+              <span class="meta-tag">🚪 ${escapeHtml(s.hours || "開放時間依現場為準")}</span>
+            </div>
+            <p class="pop-desc">${escapeHtml(s.summary)}</p>
+            <ul class="pop-bullets">${bullets}</ul>
+            ${s.tip ? `<div class="pop-tip">💡 ${escapeHtml(s.tip)}</div>` : ""}
+            <div class="pop-visit-bar">
+              <button class="btn ${vis ? "visited" : "primary"}" id="cardVisitBtn" type="button">
+                ${vis ? "✓ 已去過（點擊取消）" : "○ 標記為已去過"}
+              </button>
+              <label class="date-chip">
+                📅 去過日期
+                <input type="date" id="cardDateInput" value="${escapeHtml(dt)}" />
+              </label>
+            </div>
+            <div class="pop-actions">
+              <a class="btn primary" href="${escapeHtml(s.gmapsUrl)}" target="_blank" rel="noopener">🗺️ Google Maps 導航</a>
+              ${s.ytUrl ? `<a class="btn" href="${escapeHtml(s.ytUrl)}" target="_blank" rel="noopener">▶ 影片 ${escapeHtml(s.ytTime)}</a>` : ""}
+            </div>
+          </div>
+        `;
+      }
+
+      function renderCard() {
+        const card = document.getElementById("cFloatingCard");
+        const s = spots.find(x => x.id === activeSpotId);
+        if (!s || !cardOpen) {
+          card.classList.add("closed");
+          return;
+        }
+        card.classList.remove("closed");
+        card.innerHTML = buildCardHtml(s);
+
+        document.getElementById("popCloseBtn").addEventListener("click", e => {
+          e.stopPropagation();
+          cardOpen = false;
+          renderAll();
+        });
+        document.getElementById("popPhotoZoom").addEventListener("click", e => {
+          if (e.target.closest("#popCloseBtn")) return;
+          openLightbox(s);
+        });
+        document.getElementById("cardVisitBtn").addEventListener("click", () => toggleVisit(s.id));
+        document.getElementById("cardDateInput").addEventListener("change", e => {
+          if (e.target.value) toggleVisit(s.id, e.target.value);
+        });
+      }
+
+      function buildCheckRowHtml(s) {
+        const vis = isVisited(s.id);
+        const dt = getVisitDate(s.id);
+        const active = s.id === activeSpotId && cardOpen;
+        return `
+          <div class="cl-row ${active ? "active" : ""}" data-spot-id="${escapeHtml(s.id)}">
+            <img src="${escapeHtml(s.photo)}" alt="${escapeHtml(s.name)}" loading="lazy" />
+            <div class="cl-row-main">
+              <div class="cl-row-top">
+                <input type="checkbox" ${vis ? "checked" : ""} data-row-cb="${escapeHtml(s.id)}" aria-label="標記 ${escapeHtml(s.name)} 已去過" />
+                <span class="cl-row-name" style="${vis ? "color:var(--green);" : ""}">${escapeHtml(s.code)} ${escapeHtml(s.name)}</span>
+              </div>
+              <div class="cl-row-sub">${escapeHtml(s.region)} · ${escapeHtml(s.bestTime)}</div>
+              <label class="date-chip" onclick="event.stopPropagation()">
+                📅 去過日期
+                <input type="date" value="${escapeHtml(dt)}" data-row-date="${escapeHtml(s.id)}" />
+              </label>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderSidebar() {
+        const cnt = visitedCount();
+        const total = spots.length;
+        document.getElementById("cMiniCnt").textContent = `${cnt}/${total}`;
+        document.getElementById("cProgressSub").textContent = `已收集 ${cnt} / ${total} 處 · 點選圖釘看照片與筆記`;
+
+        const listSpots = filteredSpots();
+        const body = document.getElementById("cScrollBody");
+
+        if (cTab === "browse") {
+          if (listSpots.length === 0) {
+            body.innerHTML = `<div style="padding:18px;text-align:center;color:var(--muted);">找不到符合條件的景點，試試清除搜尋關鍵字。</div>`;
+            return;
+          }
+          body.innerHTML = listSpots.map(s => {
+            const vis = isVisited(s.id);
+            const dt = getVisitDate(s.id);
+            const active = s.id === activeSpotId && cardOpen;
+            return `
+              <div class="cl-row ${active ? "active" : ""}" data-spot-id="${escapeHtml(s.id)}">
+                <img src="${escapeHtml(s.photo)}" alt="${escapeHtml(s.name)}" loading="lazy" />
+                <div class="cl-row-main">
+                  <div class="cl-row-top">
+                    <span class="cl-row-name" style="${vis ? "color:var(--green);" : ""}">
+                      ${vis ? "✓ " : ""}${escapeHtml(s.code)} ${escapeHtml(s.name)}
+                    </span>
+                  </div>
+                  <div class="cl-row-sub">
+                    ${escapeHtml(s.region)} · ${escapeHtml(s.bestTime)}${vis && dt ? ` · ${escapeHtml(dt)}` : ""}
+                  </div>
+                  <div class="cl-row-desc">${escapeHtml(s.summary)}</div>
+                </div>
+              </div>
+            `;
+          }).join("");
+        } else {
+          const pct = total ? Math.round((cnt / total) * 100) : 0;
+          const unvisitedList = listSpots.filter(s => !isVisited(s.id));
+          const visitedList = listSpots.filter(s => isVisited(s.id));
+
+          body.innerHTML = `
+            <div class="log-summary">
+              <div style="display:flex;justify-content:space-between;align-items:center;font-size:12.5px;font-weight:700;">
+                <span>奧克蘭踩點進度</span>
+                <span style="color:var(--accent);">${cnt} / ${total}（${pct}%）</span>
+              </div>
+              <div class="log-bar-bg"><div class="log-bar-fill" style="width:${pct}%;"></div></div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <button class="btn primary" id="exportVisitsBtn" type="button">⬇ 匯出紀錄 JSON</button>
+                <button class="btn" id="importVisitsBtn" type="button">⬆ 匯入紀錄 JSON</button>
+              </div>
+            </div>
+            ${unvisitedList.length ? `<div class="log-group-title">尚未踩點（${unvisitedList.length}）</div>${unvisitedList.map(buildCheckRowHtml).join("")}` : ""}
+            ${visitedList.length ? `<div class="log-group-title">已去過打卡（${visitedList.length}）</div>${visitedList.map(buildCheckRowHtml).join("")}` : ""}
+            ${listSpots.length === 0 ? `<div style="padding:16px;text-align:center;color:var(--muted);">沒有符合篩選條件的紀錄。</div>` : ""}
+          `;
+
+          const expBtn = document.getElementById("exportVisitsBtn");
+          if (expBtn) expBtn.addEventListener("click", exportVisitsJson);
+          const impBtn = document.getElementById("importVisitsBtn");
+          if (impBtn) impBtn.addEventListener("click", () => document.getElementById("importJsonInput").click());
+        }
+
+        body.querySelectorAll("[data-spot-id]").forEach(row => {
+          row.addEventListener("click", e => {
+            if (e.target.closest("input, label")) return;
+            selectSpot(row.dataset.spotId, true);
+          });
+        });
+        body.querySelectorAll("[data-row-cb]").forEach(cb => {
+          cb.addEventListener("change", () => toggleVisit(cb.dataset.rowCb));
+        });
+        body.querySelectorAll("[data-row-date]").forEach(inp => {
+          inp.addEventListener("change", () => {
+            if (inp.value) toggleVisit(inp.dataset.rowDate, inp.value);
+          });
+        });
+      }
+
+      function renderAll() {
+        syncMarkers();
+        renderSidebar();
+        renderCard();
+      }
+
+      // Lightbox
+      function openLightbox(s) {
+        document.getElementById("lbTitle").textContent = `${s.code} ${s.name}`;
+        document.getElementById("lbImg").src = s.photo;
+        document.getElementById("lbCap").textContent = s.photoCaption || s.en;
+        document.getElementById("lbBackdrop").classList.add("open");
+      }
+      document.getElementById("lbClose").addEventListener("click", () => {
+        document.getElementById("lbBackdrop").classList.remove("open");
+      });
+      document.getElementById("lbBackdrop").addEventListener("click", e => {
+        if (e.target.id === "lbBackdrop") document.getElementById("lbBackdrop").classList.remove("open");
+      });
+      document.addEventListener("keydown", e => {
+        if (e.key === "Escape") document.getElementById("lbBackdrop").classList.remove("open");
+      });
+
+      // Export / Import JSON backup
+      function exportVisitsJson() {
+        const payload = {
+          app: "auckland-gems",
+          exportedAt: new Date().toISOString(),
+          visits
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `auckland-gems-visits-${localTodayStr()}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast("已匯出踩點打卡紀錄 JSON");
+      }
+
+      document.getElementById("importJsonInput").addEventListener("change", async e => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        try {
+          const text = await file.text();
+          const parsed = JSON.parse(text);
+          const nextVisits = parsed && parsed.visits && typeof parsed.visits === "object" ? parsed.visits : parsed;
+          if (!nextVisits || typeof nextVisits !== "object" || Array.isArray(nextVisits)) {
+            throw new Error("格式不符");
+          }
+          visits = { ...visits, ...nextVisits };
+          saveVisits(visits);
+          renderAll();
+          showToast("已成功匯入打卡紀錄");
+        } catch (err) {
+          showToast("匯入失敗：請確認選擇正確的 JSON 紀錄檔");
+        } finally {
+          e.target.value = "";
+        }
+      });
+
+      // Sidebar & filter controls
+      document.getElementById("cCollapseBtn").addEventListener("click", () => {
+        document.getElementById("cSidebar").classList.add("collapsed");
+        document.getElementById("cExpandBtn").classList.add("visible");
+      });
+      document.getElementById("cExpandBtn").addEventListener("click", () => {
+        document.getElementById("cSidebar").classList.remove("collapsed");
+        document.getElementById("cExpandBtn").classList.remove("visible");
+      });
+
+      document.querySelectorAll("[data-ctab]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll("[data-ctab]").forEach(x => x.classList.remove("active"));
+          btn.classList.add("active");
+          cTab = btn.dataset.ctab;
+          renderSidebar();
+        });
+      });
+
+      document.getElementById("cSearchInput").addEventListener("input", e => {
+        searchQuery = e.target.value;
+        renderSidebar();
+      });
+
+      document.querySelectorAll("#regionFilters .f-pill").forEach(pill => {
+        pill.addEventListener("click", () => {
+          document.querySelectorAll("#regionFilters .f-pill").forEach(x => x.classList.remove("active"));
+          pill.classList.add("active");
+          regionFilter = pill.dataset.region;
+          renderSidebar();
+        });
+      });
+
+      // Load spots.json
+      fetch("./spots.json", { cache: "no-cache" })
+        .then(res => {
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          return res.json();
+        })
+        .then(data => {
+          spots = Array.isArray(data) ? data : [];
+          if (!spots.length) throw new Error("沒有景點資料");
+          activeSpotId = spots[0].id;
+          allBounds = L.latLngBounds(spots.map(s => [s.lat, s.lng]));
+          const padLeft = window.innerWidth > 768 ? 390 : 36;
+          map.fitBounds(allBounds, { paddingTopLeft: [padLeft, 48], paddingBottomRight: [48, 48] });
+          if (window.innerWidth <= 768) {
+            document.getElementById("cSidebar").classList.add("collapsed");
+            document.getElementById("cExpandBtn").classList.add("visible");
+          }
+          renderAll();
+        })
+        .catch(err => {
+          document.getElementById("cScrollBody").innerHTML = `
+            <div style="padding:16px;border-radius:12px;background:rgba(244,63,94,0.12);border:1px solid rgba(244,63,94,0.35);color:#fecdd3;">
+              載入景點資料失敗（${escapeHtml(err.message)}），請稍後重新整理頁面。
+            </div>
+          `;
+        });
+    })();
+  </script>
+</body>
+</html>
