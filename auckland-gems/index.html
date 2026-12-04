@@ -713,6 +713,7 @@
         <button class="f-pill" data-region="市東" type="button">市東</button>
         <button class="f-pill" data-region="西區" type="button">西區</button>
         <button class="f-pill" data-region="南區" type="button">南區</button>
+        <button class="f-pill" data-region="美食" type="button">🍴 美食</button>
       </div>
     </div>
 
@@ -897,15 +898,17 @@
       function createPinIcon(spot) {
         const vis = isVisited(spot.id);
         const active = spot.id === activeSpotId && cardOpen;
-        const badgeText = spot.code.replace("#", "");
+        const badgeText = spot.icon || spot.code.replace("#", "");
+        const dotSizeStyle = spot.icon ? "font-size:15px;" : "";
+        const labelPrefix = spot.icon || spot.code;
         const bg = vis ? "var(--green)" : (spot.color || "#38bdf8");
         const html = `
           <div class="pin-marker ${vis ? "visited" : ""} ${active ? "active" : ""}">
-            <div class="pin-dot" style="background:${bg};">
+            <div class="pin-dot" style="background:${bg};${dotSizeStyle}">
               ${escapeHtml(badgeText)}
               ${vis ? '<span class="pin-check-badge">✓</span>' : ""}
             </div>
-            <div class="pin-label">${escapeHtml(spot.code)} ${escapeHtml(spot.name)}</div>
+            <div class="pin-label">${escapeHtml(labelPrefix)} ${escapeHtml(spot.name)}</div>
           </div>
         `;
         return L.divIcon({
@@ -1001,7 +1004,11 @@
       function filteredSpots() {
         const q = searchQuery.trim().toLowerCase();
         return spots.filter(s => {
-          if (regionFilter !== "全部" && s.region !== regionFilter) return false;
+          if (regionFilter === "美食") {
+            if (s.category !== "food") return false;
+          } else if (regionFilter !== "全部" && s.region !== regionFilter) {
+            return false;
+          }
           if (!q) return true;
           const haystack = [s.code, s.name, s.en, s.region, s.areaTag, s.summary, s.tip, ...(s.highlights || [])].join(" ").toLowerCase();
           return haystack.includes(q);
@@ -1049,6 +1056,7 @@
                 ? s.entrances.map(ent => `<a class="btn primary" href="${escapeHtml(ent.gmapsUrl)}" target="_blank" rel="noopener">🧭 ${escapeHtml(ent.short)}</a>`).join("")
                 : `<a class="btn primary" href="${escapeHtml(s.gmapsUrl)}" target="_blank" rel="noopener">🗺️ Google Maps 導航</a>`
               }
+              ${s.websiteUrl ? `<a class="btn" href="${escapeHtml(s.websiteUrl)}" target="_blank" rel="noopener">🌐 官網 / 訂位</a>` : ""}
               ${s.ytUrl ? `<a class="btn" href="${escapeHtml(s.ytUrl)}" target="_blank" rel="noopener">▶ 影片 ${escapeHtml(s.ytTime)}</a>` : ""}
             </div>
           </div>

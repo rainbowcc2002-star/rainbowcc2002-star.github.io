@@ -520,5 +520,36 @@
         "gmapsUrl": "https://www.google.com/maps/search/?api=1&query=-36.856209,174.755992"
       }
     ]
+  },
+  {
+    "id": "9",
+    "code": "🍴#9",
+    "icon": "🍴",
+    "category": "food",
+    "name": "Bushman's Grill 炭烤牛排豬肋排",
+    "en": "Bushman's Grill (31 Northcote Rd, Hillcrest, Auckland 0627)",
+    "region": "北岸",
+    "regionEn": "North Shore · Hillcrest",
+    "areaTag": "North Shore · 🍴 南非風味炭烤",
+    "lat": -36.7905907,
+    "lng": 174.749221,
+    "color": "#f97316",
+    "photo": "photos/9.jpg",
+    "photoCaption": "Bushman's Grill 招牌炭烤牛排實景 · 官方網站",
+    "bestTime": "晚餐（建議先訂位）",
+    "hours": "週二至週日 17:00–Late（週一公休）",
+    "summary": "北岸在地超人氣南非風味炭烤牛排館，以隔夜慢煮豬肋排、明火炭烤牛排與醃製 24 小時烤雞聞名，分量豪邁。",
+    "highlights": [
+      "招牌必點：隔夜慢煮豬肋排（Slow-cooked Ribs）與明火熟成炭烤牛排（Flame-grilled Steaks）",
+      "特色調味：雞肉皆醃製至少 24 小時，亦有南非風味 Peri-Peri 雞肝與肋排拼盤",
+      "北岸便利：位於 31 Northcote Rd（Hillcrest），距離北岸住宅區很近，適合週末家庭聚餐"
+    ],
+    "tip": "週一公休；晚餐熱門時段建議先上官網訂位以免久候。",
+    "ytSeconds": null,
+    "ytTime": "",
+    "ytUrl": "",
+    "websiteUrl": "https://www.bushmansgrill.co.nz/",
+    "gmapsUrl": "https://www.google.com/maps/search/?api=1&query=-36.7905907,174.7492210",
+    "source": "Charlie 私人收藏"
   }
 ]
