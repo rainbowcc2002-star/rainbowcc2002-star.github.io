@@ -551,5 +551,36 @@
     "websiteUrl": "https://www.bushmansgrill.co.nz/",
     "gmapsUrl": "https://www.google.com/maps/search/?api=1&query=-36.7905907,174.7492210",
     "source": "Charlie 私人收藏"
+  },
+  {
+    "id": "10",
+    "code": "🍓#10",
+    "icon": "🍓",
+    "category": "food",
+    "name": "Good Planet NZ 草莓農場（採草莓＋鮮果冰淇淋）",
+    "en": "Good Planet NZ (340 Riverhead Rd, Riverhead, Auckland 0892)",
+    "region": "西區",
+    "regionEn": "Northwest · Riverhead / Kumeū",
+    "areaTag": "Riverhead · 🍓 採草莓與鮮果冰淇淋",
+    "lat": -36.7632296,
+    "lng": 174.5859815,
+    "color": "#f43f5e",
+    "photo": "photos/10.jpg",
+    "photoCaption": "Good Planet NZ 鮮果草莓冰淇淋與採草莓農場 · Riverhead",
+    "bestTime": "晴天白天（草莓季約 10 月至 4 月）",
+    "hours": "每日 09:00–17:00（採草莓最後入場約 16:00，出發前看官網確認當天採果開放狀態）",
+    "summary": "奧克蘭西北區 Riverhead 超人氣草莓農場！夏天可搭農場小火車現採新鮮草莓，必吃招牌草莓鮮果冰淇淋（Real Fruit Ice Cream）與巨大愛心草莓打卡地標。",
+    "highlights": [
+      "招牌必吃：現打草莓鮮果冰淇淋（Real Fruit Ice Cream）、果昔與咖啡廳輕食",
+      "採草莓體驗：草莓季約 10 月至 4 月，尖峰時段約每 20 分鐘發一班農場小火車載往草莓田",
+      "親子放電：園區設有廣闊草坪野餐區、大型充氣遊樂設施與夏季戲水區，適合全家半日遊"
+    ],
+    "tip": "雨天或草莓產量不足時採果可能提前結束，出發前建議先上 goodplanet.co.nz 確認當日 OPEN 狀態。",
+    "ytSeconds": null,
+    "ytTime": "",
+    "ytUrl": "",
+    "websiteUrl": "https://www.goodplanet.co.nz/",
+    "gmapsUrl": "https://www.google.com/maps/search/?api=1&query=-36.7632296,174.5859815",
+    "source": "Charlie 私人收藏"
   }
 ]
