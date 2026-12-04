@@ -168,59 +168,41 @@
     "source": "DeeDee 蜜蜂迪迪 Vol.140"
   },
   {
-    "id": "7a",
-    "code": "#7A",
-    "name": "西里爾巴塞特觀景台",
-    "en": "Cyril Bassett VC Lookout, Stanley Point Rd 盡頭",
+    "id": "7",
+    "code": "#7",
+    "name": "西里爾巴塞特觀景台 ＆ 秘密海灣",
+    "en": "Cyril Bassett VC Lookout & Secret Cove (Stanley Point)",
     "region": "北岸",
     "regionEn": "North Shore · Stanley Point",
-    "areaTag": "North Shore · Stanley Point",
+    "areaTag": "North Shore · Stanley Point 日落秘境",
     "lat": -36.8291352,
     "lng": 174.7734718,
     "color": "#f59e0b",
     "photo": "photos/7.jpg",
     "photoCaption": "北岸半島西側眺望海港大橋夕陽實景 · Wikimedia Commons",
-    "bestTime": "日落前 30–45 分鐘",
-    "hours": "全天開放",
-    "summary": "創作者封為「絕對不會有遊客來的日落之地」，位於無尾靜街盡頭，直望海港大橋與市區夕陽。",
+    "bestTime": "日落前 30–45 分鐘（退潮更佳）",
+    "hours": "全天開放（秘密海灣無夜間照明，建議天黑前離開）",
+    "summary": "Stanley Point 靜街盡頭幾乎零遊客的日落雙秘境：先在觀景台草地直望海港大橋夕陽，再從旁巷口走進「時光隧道」窄小徑下木階梯到海邊 Secret Cove 木棧平台。",
     "highlights": [
-      "無敵夕陽角度：直望奧克蘭 CBD、天空塔、港口渡輪與海港大橋方向日落",
-      "環境氛圍：住宅區盡頭的小公園草地長椅與木柵欄，幾乎零遊客",
-      "相鄰秘境：走幾步轉進巷口指標就是 7B Secret Cove"
+      "觀景台（Cyril Bassett VC Lookout）：無尾靜街盡頭小公園草地長椅，正面遠眺 CBD、天空塔、渡輪與海港大橋夕陽",
+      "秘密海灣（Secret Cove）：從觀景台巷口轉進被大樹與木圍籬包圍的林蔭小徑，走下木階梯直達海邊隱密木棧平台",
+      "一次順遊：兩點相距步行只要 3–5 分鐘，日落前後加退潮時段最美"
     ],
-    "tip": "無尾巷較窄，建議在 Stanley Point Rd 找好合法路邊車位再散步走到底。",
+    "tip": "無尾巷較窄，建議在 Stanley Point Rd 找好合法路邊車位再步行；秘密海灣階梯無路燈，穿止滑好走鞋並在天黑前返回。",
     "ytSeconds": 574,
     "ytTime": "09:34",
     "ytUrl": "https://www.youtube.com/watch?v=TlZ4CbwrKNI&t=574s",
     "gmapsUrl": "https://www.google.com/maps/search/?api=1&query=-36.8291352,174.7734718",
-    "source": "DeeDee 蜜蜂迪迪 Vol.140"
-  },
-  {
-    "id": "7b",
-    "code": "#7B",
-    "name": "秘密海灣（Secret Cove）",
-    "en": "Secret Cove / Putanga ki te tāhuna, Stanley Point",
-    "region": "北岸",
-    "regionEn": "North Shore · Stanley Point",
-    "areaTag": "North Shore · Stanley Point",
-    "lat": -36.8266188,
-    "lng": 174.7739595,
-    "color": "#f59e0b",
-    "photo": "photos/7.jpg",
-    "photoCaption": "北岸半島西側眺望海港大橋夕陽實景 · Wikimedia Commons",
-    "bestTime": "日落退潮時段",
-    "hours": "全天開放（無夜間照明，建議天黑前離開）",
-    "summary": "穿過被木圍籬與大樹包圍的「時光隧道」窄小徑、走下木階梯，直達海邊隱密木棧平台看日落。",
-    "highlights": [
-      "探險感小徑：沿 Secret Cove 指標進入狹長林蔭通道，下階梯後別有洞天",
-      "海灣細節：木棧平台清幽安靜，樹枝掛長繩，退潮會露出潮間帶沙灘",
-      "日落視角：夕陽剛好落在海港大橋後方，天黑前半小時最美"
+    "navLinks": [
+      {
+        "short": "觀景台 · Cyril Bassett",
+        "gmapsUrl": "https://www.google.com/maps/search/?api=1&query=-36.8291352,174.7734718"
+      },
+      {
+        "short": "秘密海灣 · Secret Cove",
+        "gmapsUrl": "https://www.google.com/maps/search/?api=1&query=-36.8266188,174.7739595"
+      }
     ],
-    "tip": "窄小徑與木階梯較窄且夜晚無路燈，穿止滑好走鞋並在天黑前返回。",
-    "ytSeconds": 605,
-    "ytTime": "10:05",
-    "ytUrl": "https://www.youtube.com/watch?v=TlZ4CbwrKNI&t=605s",
-    "gmapsUrl": "https://www.google.com/maps/search/?api=1&query=-36.8266188,174.7739595",
     "source": "DeeDee 蜜蜂迪迪 Vol.140"
   },
   {

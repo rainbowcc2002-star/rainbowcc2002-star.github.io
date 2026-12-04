@@ -795,7 +795,17 @@
       function loadVisits() {
         try {
           const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
-          return parsed && typeof parsed === "object" ? parsed : {};
+          const out = parsed && typeof parsed === "object" ? parsed : {};
+          if (!out["7"] && (out["7a"] || out["7b"])) {
+            const v7a = out["7a"] || {};
+            const v7b = out["7b"] || {};
+            const dates = [v7a.date, v7b.date].filter(Boolean).sort();
+            out["7"] = {
+              visited: Boolean(v7a.visited || v7b.visited),
+              date: dates.length ? dates[dates.length - 1] : ""
+            };
+          }
+          return out;
         } catch (e) {
           return {};
         }
@@ -886,14 +896,40 @@
         }
       });
 
+      function fitSpotsBounds(list) {
+        if (!Array.isArray(list) || !list.length) return;
+        const padLeft = (!document.getElementById("cSidebar").classList.contains("collapsed") && window.innerWidth > 768) ? 390 : 36;
+        if (list.length === 1 && !(Array.isArray(list[0].path) && list[0].path.length > 1)) {
+          map.flyTo([list[0].lat, list[0].lng], 14, { duration: 0.65 });
+          return;
+        }
+        const pts = [];
+        list.forEach(s => {
+          pts.push([s.lat, s.lng]);
+          if (Array.isArray(s.path)) s.path.forEach(p => pts.push(p));
+        });
+        const bounds = L.latLngBounds(pts);
+        map.flyToBounds(bounds, {
+          paddingTopLeft: [padLeft, 48],
+          paddingBottomRight: [48, 48],
+          maxZoom: 15,
+          duration: 0.65
+        });
+      }
+
       document.getElementById("zoomInBtn").addEventListener("click", () => map.zoomIn());
       document.getElementById("zoomOutBtn").addEventListener("click", () => map.zoomOut());
       document.getElementById("zoomResetBtn").addEventListener("click", () => {
-        if (allBounds) {
+        const list = filteredSpots();
+        if (list.length) {
+          fitSpotsBounds(list);
+        } else if (allBounds) {
           const padLeft = (!document.getElementById("cSidebar").classList.contains("collapsed") && window.innerWidth > 768) ? 390 : 36;
           map.flyToBounds(allBounds, { paddingTopLeft: [padLeft, 48], paddingBottomRight: [48, 48], duration: 0.65 });
         }
       });
+
+      map.on("zoomend", () => syncMarkers());
 
       function createPinIcon(spot) {
         const vis = isVisited(spot.id);
@@ -935,50 +971,81 @@
       }
 
       function syncMarkers() {
+        const visibleIds = new Set(filteredSpots().map(s => s.id));
+        const showEntrancesZoom = map.getZoom() >= 14;
+
         spots.forEach(s => {
-          if (Array.isArray(s.path) && s.path.length > 1 && !pathsById.has(s.id)) {
-            const c = s.color || "#ec4899";
-            const glow = L.polyline(s.path, {
-              color: c,
-              weight: 12,
-              opacity: 0.28,
-              lineCap: "round",
-              lineJoin: "round"
-            }).addTo(map);
-            const core = L.polyline(s.path, {
-              color: c,
-              weight: 5,
-              opacity: 0.95,
-              lineCap: "round",
-              lineJoin: "round"
-            }).addTo(map);
-            glow.on("click", () => selectSpot(s.id, true));
-            core.on("click", () => selectSpot(s.id, true));
-            pathsById.set(s.id, [glow, core]);
+          const isVisible = visibleIds.has(s.id);
+
+          if (Array.isArray(s.path) && s.path.length > 1) {
+            let lines = pathsById.get(s.id);
+            if (!lines) {
+              const c = s.color || "#ec4899";
+              const glow = L.polyline(s.path, {
+                color: c,
+                weight: 12,
+                opacity: 0.28,
+                lineCap: "round",
+                lineJoin: "round"
+              });
+              const core = L.polyline(s.path, {
+                color: c,
+                weight: 5,
+                opacity: 0.95,
+                lineCap: "round",
+                lineJoin: "round"
+              });
+              glow.on("click", () => selectSpot(s.id, true));
+              core.on("click", () => selectSpot(s.id, true));
+              lines = [glow, core];
+              pathsById.set(s.id, lines);
+            }
+            lines.forEach(l => {
+              if (isVisible) {
+                if (!map.hasLayer(l)) l.addTo(map);
+              } else if (map.hasLayer(l)) {
+                map.removeLayer(l);
+              }
+            });
           }
 
-          if (Array.isArray(s.entrances) && s.entrances.length && !entrancesById.has(s.id)) {
-            const list = s.entrances.map(ent => {
-              const em = L.marker([ent.lat, ent.lng], {
-                icon: createEntranceIcon(s, ent),
-                zIndexOffset: 250,
-                keyboard: true
-              }).addTo(map);
-              em.on("click", () => selectSpot(s.id, true));
-              return em;
+          if (Array.isArray(s.entrances) && s.entrances.length) {
+            let list = entrancesById.get(s.id);
+            if (!list) {
+              list = s.entrances.map(ent => {
+                const em = L.marker([ent.lat, ent.lng], {
+                  icon: createEntranceIcon(s, ent),
+                  zIndexOffset: 250,
+                  keyboard: true
+                });
+                em.on("click", () => selectSpot(s.id, true));
+                return em;
+              });
+              entrancesById.set(s.id, list);
+            }
+            const showEnt = isVisible && (showEntrancesZoom || (s.id === activeSpotId && cardOpen));
+            list.forEach(em => {
+              if (showEnt) {
+                if (!map.hasLayer(em)) em.addTo(map);
+              } else if (map.hasLayer(em)) {
+                map.removeLayer(em);
+              }
             });
-            entrancesById.set(s.id, list);
           }
 
           let m = markersById.get(s.id);
           if (!m) {
-            m = L.marker([s.lat, s.lng], { icon: createPinIcon(s), keyboard: true }).addTo(map);
+            m = L.marker([s.lat, s.lng], { icon: createPinIcon(s), keyboard: true });
             m.on("click", () => selectSpot(s.id, true));
             markersById.set(s.id, m);
-          } else {
-            m.setIcon(createPinIcon(s));
           }
-          m.setZIndexOffset(s.id === activeSpotId ? 900 : 100);
+          if (isVisible) {
+            if (!map.hasLayer(m)) m.addTo(map);
+            m.setIcon(createPinIcon(s));
+            m.setZIndexOffset(s.id === activeSpotId ? 900 : 100);
+          } else if (map.hasLayer(m)) {
+            map.removeLayer(m);
+          }
         });
       }
 
@@ -1054,7 +1121,9 @@
             <div class="pop-actions">
               ${(Array.isArray(s.entrances) && s.entrances.length)
                 ? s.entrances.map(ent => `<a class="btn primary" href="${escapeHtml(ent.gmapsUrl)}" target="_blank" rel="noopener">🧭 ${escapeHtml(ent.short)}</a>`).join("")
-                : `<a class="btn primary" href="${escapeHtml(s.gmapsUrl)}" target="_blank" rel="noopener">🗺️ Google Maps 導航</a>`
+                : (Array.isArray(s.navLinks) && s.navLinks.length)
+                  ? s.navLinks.map(nl => `<a class="btn primary" href="${escapeHtml(nl.gmapsUrl)}" target="_blank" rel="noopener">🧭 ${escapeHtml(nl.short)}</a>`).join("")
+                  : `<a class="btn primary" href="${escapeHtml(s.gmapsUrl)}" target="_blank" rel="noopener">🗺️ Google Maps 導航</a>`
               }
               ${s.websiteUrl ? `<a class="btn" href="${escapeHtml(s.websiteUrl)}" target="_blank" rel="noopener">🌐 官網 / 訂位</a>` : ""}
               ${s.ytUrl ? `<a class="btn" href="${escapeHtml(s.ytUrl)}" target="_blank" rel="noopener">▶ 影片 ${escapeHtml(s.ytTime)}</a>` : ""}
@@ -1271,7 +1340,11 @@
 
       document.getElementById("cSearchInput").addEventListener("input", e => {
         searchQuery = e.target.value;
-        renderSidebar();
+        const visible = filteredSpots();
+        if (cardOpen && !visible.some(s => s.id === activeSpotId)) {
+          cardOpen = false;
+        }
+        renderAll();
       });
 
       document.querySelectorAll("#regionFilters .f-pill").forEach(pill => {
@@ -1279,7 +1352,12 @@
           document.querySelectorAll("#regionFilters .f-pill").forEach(x => x.classList.remove("active"));
           pill.classList.add("active");
           regionFilter = pill.dataset.region;
-          renderSidebar();
+          const visible = filteredSpots();
+          if (cardOpen && !visible.some(s => s.id === activeSpotId)) {
+            cardOpen = false;
+          }
+          renderAll();
+          fitSpotsBounds(visible);
         });
       });
 
